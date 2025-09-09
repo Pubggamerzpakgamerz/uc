@@ -1,0 +1,232 @@
+[08-Sep-2025 13:49:59 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 13:49:59 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 13:49:59 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 13:49:59 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 13:49:59 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 13:49:59 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 13:52:05 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 13:52:05 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 13:52:05 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 13:52:05 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 13:52:05 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 13:52:05 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:13:37 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:13:37 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:13:37 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:13:37 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:13:37 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:13:37 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:13:45 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:13:45 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:13:45 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:13:45 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:13:45 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:13:45 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:21:49 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:21:49 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:21:49 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:21:49 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:21:49 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:21:49 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:26:31 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:26:31 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:26:31 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:26:31 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:26:31 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:26:31 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:29:33 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:29:33 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:29:33 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:29:33 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:29:33 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:29:33 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:31:48 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:31:48 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:31:48 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:31:48 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:31:48 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:31:48 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:32:06 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:32:06 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:32:06 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:32:06 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:32:06 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:32:06 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:32:26 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:32:26 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:32:26 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:32:26 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:32:26 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:32:26 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:33:06 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:33:06 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:33:06 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:33:06 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:33:06 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:33:06 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:33:55 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:33:55 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:33:55 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:33:55 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:33:55 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:33:55 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:38:04 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:38:04 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:38:04 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:38:04 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:38:04 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:38:04 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:44:37 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:44:37 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:44:37 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:44:37 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:44:37 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:44:37 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:46:50 UTC] check-route-fare.php raw input: pickup_location_id=1&dropoff_location_id=1&car_type_id=3&agent_category_id=1&total_passengers=1
+[08-Sep-2025 14:46:50 UTC] check-route-fare.php POST: {"pickup_location_id":"1","dropoff_location_id":"1","car_type_id":"3","agent_category_id":"1","total_passengers":"1"}
+[08-Sep-2025 14:46:51 UTC] check-route-fare.php raw input: pickup_location_id=1&dropoff_location_id=1&car_type_id=3&agent_category_id=1&total_passengers=1
+[08-Sep-2025 14:46:51 UTC] check-route-fare.php POST: {"pickup_location_id":"1","dropoff_location_id":"1","car_type_id":"3","agent_category_id":"1","total_passengers":"1"}
+[08-Sep-2025 14:48:03 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:48:03 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:48:03 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:48:03 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:48:03 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:48:03 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:52:40 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:52:40 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:52:40 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:52:40 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:52:40 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:52:40 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:53:26 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:53:26 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:53:26 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:53:26 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:53:26 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:53:26 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:54:36 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:54:36 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:54:36 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:54:36 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:54:36 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:54:36 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 14:56:15 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:56:15 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 14:56:15 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 14:56:15 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:56:15 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 14:56:15 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 15:02:20 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 15:02:20 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 15:02:20 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 15:02:20 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 15:02:20 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 15:02:20 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 15:04:12 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 15:04:12 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 15:04:12 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 15:04:12 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 15:04:12 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 15:04:12 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 15:07:43 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 15:07:43 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 15:07:43 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 15:07:43 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 15:07:43 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 15:07:43 UTC] Drop Location ID: , Name: 
+[08-Sep-2025 15:11:45 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 15:11:45 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[08-Sep-2025 15:11:45 UTC] Pickup Location ID: , Name: 
+[08-Sep-2025 15:11:45 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 15:11:45 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[08-Sep-2025 15:11:45 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 01:48:09 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 01:48:09 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 01:48:09 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 01:48:09 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 01:48:09 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 01:48:09 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:04:22 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:04:22 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:04:22 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:04:22 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:04:22 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:04:22 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:04:55 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:04:55 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:04:55 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:04:55 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:04:55 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:04:55 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:05:23 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:05:23 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:05:23 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:05:23 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:05:23 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:05:23 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:17:26 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:17:26 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:17:26 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:17:26 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:17:26 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:17:26 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:20:20 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:20:20 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:20:20 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:20:20 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:20:20 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:20:20 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:23:38 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:23:38 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:23:38 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:23:38 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:23:38 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:23:38 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:26:59 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:26:59 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:26:59 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:26:59 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:26:59 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:26:59 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:31:07 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:31:07 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:31:07 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:31:07 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:31:07 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:31:07 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:35:32 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:35:32 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:35:32 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:35:32 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:35:32 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:35:32 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:38:41 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:38:41 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:38:41 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:38:41 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:38:41 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:38:41 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:39:11 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:39:11 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:39:11 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:39:11 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:39:11 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:39:11 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:41:41 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:41:41 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:41:41 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:41:41 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:41:41 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:41:41 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:42:30 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:42:30 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:42:30 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:42:30 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:42:30 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:42:30 UTC] Drop Location ID: , Name: 
+[09-Sep-2025 02:48:15 UTC] PHP Warning:  Undefined variable $pickup_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:48:15 UTC] PHP Warning:  Undefined variable $pickupLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 3
+[09-Sep-2025 02:48:15 UTC] Pickup Location ID: , Name: 
+[09-Sep-2025 02:48:15 UTC] PHP Warning:  Undefined variable $drop_location_id in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:48:15 UTC] PHP Warning:  Undefined variable $dropLocationName in /home2/admemartgalaxy/uc.emartgalaxy.com/admin/bookings-new.php on line 4
+[09-Sep-2025 02:48:15 UTC] Drop Location ID: , Name: 

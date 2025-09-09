@@ -1,0 +1,1769 @@
+<?php
+// bookings-new.php
+error_log("Pickup Location ID: $pickup_location_id, Name: $pickupLocationName");
+error_log("Drop Location ID: $drop_location_id, Name: $dropLocationName");
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// CSRF Token Generation
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+include_once __DIR__ . '/../config/settings.php';
+include_once __DIR__ . '/../config/db.php';
+include_once __DIR__ . '/../includes/helpers.php';
+
+// Check if user is logged in
+if (!isset($_SESSION['admin_id']) && !isset($_SESSION['agent_id'])) {
+    header('Location: login.php');
+    exit;
+}
+
+// User role specific information
+$userLogo = 'assets/images/user-default.png';
+$userName = 'Guest';
+
+if (isset($_SESSION['admin_id'])) {
+    $stmt = $pdo->prepare("SELECT name, logo FROM admins WHERE id = ?");
+    $stmt->execute([$_SESSION['admin_id']]);
+    $user = $stmt->fetch();
+    if ($user) {
+        $userName = htmlspecialchars($user['name']);
+        if (!empty($user['logo'])) {
+            $userLogo = '../' . $user['logo'];
+        }
+    }
+} elseif (isset($_SESSION['agent_id'])) {
+    $stmt = $pdo->prepare("SELECT name, logo FROM agents WHERE id = ?");
+    $stmt->execute([$_SESSION['agent_id']]);
+    $user = $stmt->fetch();
+    if ($user) {
+        $userName = htmlspecialchars($user['name']);
+        if (!empty($user['logo'])) {
+            $userLogo = '../' . $user['logo'];
+        }
+    }
+}
+
+
+// FORM SUBMISSION HANDLING LOGIC
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    // CSRF Token Validation
+    if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== $_SESSION['csrf_token']) {
+        $_SESSION['error_message'] = "Invalid CSRF token.";
+        header("Location: bookings-new.php");
+        exit;
+    }
+
+    try {
+        $pdo->beginTransaction();
+
+        // Main booking data
+        $guest_name = htmlspecialchars(trim($_POST['guest_name'] ?? ''));
+        $guest_contact_no = htmlspecialchars(trim($_POST['guest_contact_no'] ?? ''));
+        $guest_whatsapp_no = htmlspecialchars(trim($_POST['guest_whatsapp_no'] ?? ''));
+        $pickup_date = $_POST['pickup_date'] ?? null;
+        $pickup_time = $_POST['pickup_time'] ?? null;
+        $pickup_location_id = filter_var($_POST['pickup_location'] ?? '', FILTER_VALIDATE_INT) ?: null;
+        $drop_location_id = filter_var($_POST['dropoff_location'] ?? '', FILTER_VALIDATE_INT) ?: null;
+        $booked_by_agent_id = filter_var($_POST['bookedBy'] ?? '', FILTER_VALIDATE_INT) ?: null;
+        $payment_type = htmlspecialchars($_POST['payment_type'] ?? 'cash');
+        $cash_amount = is_numeric($_POST['cash_amount'] ?? '') ? max(0, (float)$_POST['cash_amount']) : 0.00;
+        $visa_type_id = filter_var($_POST['visaType'] ?? '', FILTER_VALIDATE_INT) ?: null;
+        $pickup_hotel_id = filter_var($_POST['pickup_hotel_id'] ?? '', FILTER_VALIDATE_INT) ?: null;
+        $drop_hotel_id = filter_var($_POST['dropoff_hotel_id'] ?? '', FILTER_VALIDATE_INT) ?: null;
+        $no_of_adults = max(0, filter_var($_POST['noOfAdults'] ?? 0, FILTER_VALIDATE_INT));
+        $no_of_childs = max(0, filter_var($_POST['noOfChilds'] ?? 0, FILTER_VALIDATE_INT));
+        $no_of_infants = max(0, filter_var($_POST['noOfInfants'] ?? 0, FILTER_VALIDATE_INT));
+        $total_passengers = max(0, filter_var($_POST['total_passengers'] ?? 0, FILTER_VALIDATE_INT));
+        $airline_company_id = filter_var($_POST['airlineName'] ?? '', FILTER_VALIDATE_INT) ?: null;
+        $flight_number = htmlspecialchars(trim($_POST['flight_number'] ?? ''));
+        $flight_details = htmlspecialchars(trim($_POST['flight_details'] ?? ''));
+        $arrival_departure_date = !empty($_POST['arrival_departure_date']) ? $_POST['arrival_departure_date'] : null;
+        $arrival_departure_time = !empty($_POST['arrival_departure_time']) ? $_POST['arrival_departure_time'] : null;
+        $extra_information = htmlspecialchars(trim($_POST['extra_information'] ?? ''));
+        $grand_total = is_numeric($_POST['grand_total'] ?? '') ? max(0, (float)$_POST['grand_total']) : 0.00;
+
+        // Date/Time format conversion
+        if ($pickup_date) {
+            $pickup_date = date('Y-m-d', strtotime($pickup_date));
+        }
+        if ($arrival_departure_date) {
+            $arrival_departure_date = date('Y-m-d', strtotime($arrival_departure_date));
+        }
+
+        // Validation for main booking
+        if (empty($guest_name) || empty($guest_contact_no) || empty($pickup_date) || empty($pickup_location_id) || empty($drop_location_id) || empty($_POST['vehicle'][0])) {
+            throw new Exception("Please fill all required booking fields.");
+        }
+
+        // Fetch location names
+        $pickupLocationName = '';
+        if ($pickup_location_id) {
+            $stmtLoc = $pdo->prepare("SELECT name FROM pickup_locations WHERE id = ?");
+            $stmtLoc->execute([$pickup_location_id]);
+            $pickupLocationName = $stmtLoc->fetchColumn() ?? '';
+        }
+
+        $dropLocationName = '';
+        if ($drop_location_id) {
+            $stmtLoc = $pdo->prepare("SELECT name FROM drop_locations WHERE id = ?");
+            $stmtLoc->execute([$drop_location_id]);
+            $dropLocationName = $stmtLoc->fetchColumn() ?? '';
+        }
+
+        // Insert main booking
+        $customer_id = null;
+        $booked_by = isset($_SESSION['admin_id']) ? 'admin' : (isset($_SESSION['agent_id']) ? 'agent' : 'unknown');
+        $booked_by_user_id = $_SESSION['admin_id'] ?? $_SESSION['agent_id'] ?? 0;
+        $booking_type = 'parent';
+        // Generate numeric booking_id
+        $stmt = $pdo->query("SELECT MAX(CAST(booking_id AS UNSIGNED)) as max_id FROM bookings WHERE booking_id REGEXP '^[0-9]+$'");
+        $max_id = $stmt->fetchColumn();
+        $booking_id = sprintf('%05d', ($max_id ? $max_id + 1 : 1));
+        // Ensure uniqueness
+        $stmt_check = $pdo->prepare("SELECT COUNT(*) FROM bookings WHERE booking_id = ?");
+        $stmt_check->execute([$booking_id]);
+        while ($stmt_check->fetchColumn() > 0) {
+            $max_id++;
+            $booking_id = sprintf('%05d', $max_id + 1);
+            $stmt_check->execute([$booking_id]);
+        }
+        $car_type_id = filter_var($_POST['vehicle'][0] ?? '', FILTER_VALIDATE_INT) ?: null;
+        $trip_fare = is_numeric($_POST['vehicle_fare'][0] ?? '') ? max(0, (float)$_POST['vehicle_fare'][0]) : 0.00;
+        if ($trip_fare === 0.00) {
+    throw new Exception("Trip fare is missing or invalid.");
+}
+
+        $stmt = $pdo->prepare("
+            INSERT INTO bookings (
+                parent_booking_id, booking_id, booking_type, customer_id, booked_by_agent_id,
+                pickup_date, pickup_time, status, pickup_location_text, pickup_location_id,
+                drop_location_text, drop_location_id, booked_by, booked_by_user_id,
+                guest_name, guest_contact_no, guest_whatsapp_no, payment_type, cash_amount,
+                visa_type_id, pickup_hotel_id, drop_hotel_id, car_type_id,
+                no_of_adults, no_of_childs, no_of_infants, total_passengers,
+                airline_company_id, flight_number, flight_details,
+                arrival_departure_date, arrival_departure_time, extra_information,
+                trip_fare, grand_total
+            ) VALUES (
+                :parent_booking_id, :booking_id, :booking_type, :customer_id, :booked_by_agent_id,
+                :pickup_date, :pickup_time, :status, :pickup_location_text, :pickup_location_id,
+                :drop_location_text, :drop_location_id, :booked_by, :booked_by_user_id,
+                :guest_name, :guest_contact_no, :guest_whatsapp_no, :payment_type, :cash_amount,
+                :visa_type_id, :pickup_hotel_id, :drop_hotel_id, :car_type_id,
+                :no_of_adults, :no_of_childs, :no_of_infants, :total_passengers,
+                :airline_company_id, :flight_number, :flight_details,
+                :arrival_departure_date, :arrival_departure_time, :extra_information,
+                :trip_fare, :grand_total
+            )
+        ");
+
+        $stmt->execute([
+            ':parent_booking_id' => null,
+            ':booking_id' => $booking_id,
+            ':booking_type' => $booking_type,
+            ':customer_id' => $customer_id,
+            ':booked_by_agent_id' => $booked_by_agent_id,
+            ':pickup_date' => $pickup_date,
+            ':pickup_time' => $pickup_time,
+            ':status' => 'pending',
+            ':pickup_location_text' => $pickupLocationName,
+            ':pickup_location_id' => $pickup_location_id,
+            ':drop_location_text' => $dropLocationName,
+            ':drop_location_id' => $drop_location_id,
+            ':booked_by' => $booked_by,
+            ':booked_by_user_id' => $booked_by_user_id,
+            ':guest_name' => $guest_name,
+            ':guest_contact_no' => $guest_contact_no,
+            ':guest_whatsapp_no' => $guest_whatsapp_no,
+            ':payment_type' => $payment_type,
+            ':cash_amount' => $cash_amount,
+            ':visa_type_id' => $visa_type_id,
+            ':pickup_hotel_id' => $pickup_hotel_id,
+            ':drop_hotel_id' => $drop_hotel_id,
+            ':car_type_id' => $car_type_id,
+            ':no_of_adults' => $no_of_adults,
+            ':no_of_childs' => $no_of_childs,
+            ':no_of_infants' => $no_of_infants,
+            ':total_passengers' => $total_passengers,
+            ':airline_company_id' => $airline_company_id,
+            ':flight_number' => $flight_number,
+            ':flight_details' => $flight_details,
+            ':arrival_departure_date' => $arrival_departure_date,
+            ':arrival_departure_time' => $arrival_departure_time,
+            ':extra_information' => $extra_information,
+            ':trip_fare' => $trip_fare,
+            ':grand_total' => $grand_total,
+        ]);
+
+        $parent_id = $pdo->lastInsertId(); // Capture parent ID
+
+        // Handle additional trips
+        $child_counter = 1; // Initialize counter for child bookings
+        if (!empty($_POST['pickup_location_second'])) {
+            foreach ($_POST['pickup_location_second'] as $index => $pickup_location_second) {
+                $child_booking_id = sprintf('%05d', (int)$booking_id + $child_counter);
+                // Ensure uniqueness
+                $stmt_check->execute([$child_booking_id]);
+                while ($stmt_check->fetchColumn() > 0) {
+                    $child_counter++;
+                    $child_booking_id = sprintf('%05d', (int)$booking_id + $child_counter);
+                    $stmt_check->execute([$child_booking_id]);
+                }
+                $child_counter++;
+                $child_pickup_date = $_POST['pickup_date_second'][$index] ?? null;
+                if ($child_pickup_date) {
+                    $child_pickup_date = date('Y-m-d', strtotime($child_pickup_date));
+                }
+                $child_pickup_time = $_POST['pickup_time_second'][$index] ?? null;
+                $child_pickup_location_id = filter_var($pickup_location_second, FILTER_VALIDATE_INT) ?: null;
+                $child_drop_location_id = filter_var($_POST['dropoff_location_second'][$index] ?? '', FILTER_VALIDATE_INT) ?: null;
+                $child_payment_type = htmlspecialchars($_POST['payment_type_second'][$index] ?? 'cash');
+                $child_cash_amount = is_numeric($_POST['cash_amount_second'][$index] ?? '') ? max(0, (float)$_POST['cash_amount_second'][$index]) : 0.00;
+                $child_pickup_hotel_id = filter_var($_POST['pickup_hotel_second'][$index] ?? '', FILTER_VALIDATE_INT) ?: null;
+                $child_drop_hotel_id = filter_var($_POST['dropoff_hotel_second'][$index] ?? '', FILTER_VALIDATE_INT) ?: null;
+                $child_no_of_adults = max(0, filter_var($_POST['noOfAdults_second'][$index] ?? 0, FILTER_VALIDATE_INT));
+                $child_no_of_childs = max(0, filter_var($_POST['no_of_childs_second'][$index] ?? 0, FILTER_VALIDATE_INT));
+                $child_no_of_infants = max(0, filter_var($_POST['no_of_infants_second'][$index] ?? 0, FILTER_VALIDATE_INT));
+                $child_total_passengers = $child_no_of_adults + $child_no_of_childs;
+                $child_airline_company_id = filter_var($_POST['airlineName_second'][$index] ?? '', FILTER_VALIDATE_INT) ?: null;
+                $child_flight_number = htmlspecialchars(trim($_POST['flight_number_second'][$index] ?? ''));
+                $child_flight_details = htmlspecialchars(trim($_POST['flight_details_second'][$index] ?? ''));
+                $child_arrival_departure_date = !empty($_POST['arrival_departure_date_second'][$index]) ? date('Y-m-d', strtotime($_POST['arrival_departure_date_second'][$index])) : null;
+                $child_arrival_departure_time = !empty($_POST['arrival_departure_time_second'][$index]) ? $_POST['arrival_departure_time_second'][$index] : null;
+                $child_extra_information = htmlspecialchars(trim($_POST['extra_information_second'][$index] ?? ''));
+                $child_car_type_id = filter_var($_POST['vehicle_second_' . ($index + 1)][0] ?? '', FILTER_VALIDATE_INT) ?: null;
+                $child_trip_fare = is_numeric($_POST['vehicle_fare_second_' . ($index + 1)][0] ?? '') ? max(0, (float)$_POST['vehicle_fare_second_' . ($index + 1)][0]) : 0.00;
+
+                // Insert child booking
+                $stmt = $pdo->prepare("
+                    INSERT INTO bookings (
+                        parent_booking_id, booking_id, booking_type, customer_id, booked_by_agent_id,
+                        pickup_date, pickup_time, status, pickup_location_text, pickup_location_id,
+                        drop_location_text, drop_location_id, booked_by, booked_by_user_id,
+                        guest_name, guest_contact_no, guest_whatsapp_no, payment_type, cash_amount,
+                        visa_type_id, pickup_hotel_id, drop_hotel_id, car_type_id,
+                        no_of_adults, no_of_childs, no_of_infants, total_passengers,
+                        airline_company_id, flight_number, flight_details,
+                        arrival_departure_date, arrival_departure_time, extra_information,
+                        trip_fare, grand_total
+                    ) VALUES (
+                        :parent_booking_id, :booking_id, :booking_type, :customer_id, :booked_by_agent_id,
+                        :pickup_date, :pickup_time, :status, :pickup_location_text, :pickup_location_id,
+                        :drop_location_text, :drop_location_id, :booked_by, :booked_by_user_id,
+                        :guest_name, :guest_contact_no, :guest_whatsapp_no, :payment_type, :cash_amount,
+                        :visa_type_id, :pickup_hotel_id, :drop_hotel_id, :car_type_id,
+                        :no_of_adults, :no_of_childs, :no_of_infants, :total_passengers,
+                        :airline_company_id, :flight_number, :flight_details,
+                        :arrival_departure_date, :arrival_departure_time, :extra_information,
+                        :trip_fare, :grand_total
+                    )
+                ");
+
+                $child_pickup_location_name = '';
+                if ($child_pickup_location_id) {
+                    $stmtLoc = $pdo->prepare("SELECT name FROM pickup_locations WHERE id = ?");
+                    $stmtLoc->execute([$child_pickup_location_id]);
+                    $child_pickup_location_name = $stmtLoc->fetchColumn() ?? '';
+                }
+
+                $child_drop_location_name = '';
+                if ($child_drop_location_id) {
+                    $stmtLoc = $pdo->prepare("SELECT name FROM drop_locations WHERE id = ?");
+                    $stmtLoc->execute([$child_drop_location_id]);
+                    $child_drop_location_name = $stmtLoc->fetchColumn() ?? '';
+                }
+
+                $stmt->execute([
+                    ':parent_booking_id' => $parent_id,
+                    ':booking_id' => $child_booking_id,
+                    ':booking_type' => 'child',
+                    ':customer_id' => $customer_id,
+                    ':booked_by_agent_id' => $booked_by_agent_id,
+                    ':pickup_date' => $child_pickup_date,
+                    ':pickup_time' => $child_pickup_time,
+                    ':status' => 'pending',
+                    ':pickup_location_text' => $child_pickup_location_name,
+                    ':pickup_location_id' => $child_pickup_location_id,
+                    ':drop_location_text' => $child_drop_location_name,
+                    ':drop_location_id' => $child_drop_location_id,
+                    ':booked_by' => $booked_by,
+                    ':booked_by_user_id' => $booked_by_user_id,
+                    ':guest_name' => $guest_name,
+                    ':guest_contact_no' => $guest_contact_no,
+                    ':guest_whatsapp_no' => $guest_whatsapp_no,
+                    ':payment_type' => $child_payment_type,
+                    ':cash_amount' => $child_cash_amount,
+                    ':visa_type_id' => $visa_type_id,
+                    ':pickup_hotel_id' => $child_pickup_hotel_id,
+                    ':drop_hotel_id' => $child_drop_hotel_id,
+                    ':car_type_id' => $child_car_type_id,
+                    ':no_of_adults' => $child_no_of_adults,
+                    ':no_of_childs' => $child_no_of_childs,
+                    ':no_of_infants' => $child_no_of_infants,
+                    ':total_passengers' => $child_total_passengers,
+                    ':airline_company_id' => $child_airline_company_id,
+                    ':flight_number' => $child_flight_number,
+                    ':flight_details' => $child_flight_details,
+                    ':arrival_departure_date' => $child_arrival_departure_date,
+                    ':arrival_departure_time' => $child_arrival_departure_time,
+                    ':extra_information' => $child_extra_information,
+                    ':trip_fare' => $child_trip_fare,
+                    ':grand_total' => $child_trip_fare,
+                ]);
+            }
+        }
+
+        $pdo->commit();
+        $_SESSION['success_message'] = "Booking #$booking_id successfully created!";
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        $_SESSION['error_message'] = "Error creating booking: " . $e->getMessage();
+        error_log("Booking creation error: " . $e->getMessage());
+    }
+
+    header("Location: bookings-new.php");
+    exit;
+}
+
+$logoPath = $settings['default_logo'] ?? 'assets/images/default-logo.png';
+if (isset($settings['company_logo']) && !empty($settings['company_logo'])) {
+    $logoPath = '../' . $settings['company_logo'];
+}
+
+$pageName = basename($_SERVER['PHP_SELF'], ".php");
+$customTitles = [
+    'index' => 'Home',
+    'bookings-all' => 'Bookings',
+    'dashboard' => 'Dashboard',
+    'bookings-new' => 'New Booking',
+];
+$pageTitle = $customTitles[$pageName] ?? ucwords(str_replace('-', ' ', $pageName));
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>UMRAHCAR - <?php echo $pageTitle; ?></title>
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    
+   /* Replace the existing <style> section with this */
+<style>
+    :root {
+        --primary: #4e73df;
+        --dark-blue: #224abe;
+        --light-bg: #f8f9fc;
+        --shadow: rgba(0, 0, 0, 0.15);
+        --gradient-bg: linear-gradient(135deg, #4e73df, #224abe);
+        --button-hover: #3b5cbb;
+        --input-glow: rgba(78, 115, 223, 0.5);
+    }
+
+    /* Add or update these in your existing <style> section */
+body, html {
+    overflow-x: hidden; /* Prevent horizontal scrolling */
+    overflow-y: auto; /* Allow vertical scrolling only when needed */
+    scroll-behavior: smooth; /* Smooth scrolling for better UX */
+}
+
+#wrapper {
+    overflow: hidden; /* Prevent wrapper from causing scroll issues */
+}
+
+.card {
+    will-change: transform, box-shadow; /* Optimize rendering for transforms */
+    transform: perspective(1000px) translateZ(0); /* Maintain 3D effect */
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.card:hover {
+    transform: perspective(1000px) translateZ(10px); /* Subtle lift effect */
+    box-shadow: 0 12px 32px var(--shadow);
+}
+
+    /* Sidebar Styling with 3D Effect */
+    .admin-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 260px;
+        height: 100vh;
+        background: var(--gradient-bg);
+        color: white;
+        z-index: 1030;
+        transition: width 0.3s ease-in-out, transform 0.3s ease;
+        box-shadow: 5px 0 15px var(--shadow);
+        transform: perspective(1000px) rotateY(0deg);
+    }
+
+    .admin-sidebar.toggled {
+        width: 104px;
+        transform: perspective(1000px) rotateY(5deg);
+    }
+
+    .admin-sidebar .nav-link {
+        transition: all 0.3s ease;
+        border-radius: 8px;
+        margin: 5px 10px;
+    }
+
+    .admin-sidebar .nav-link:hover {
+        background: rgba(255, 255, 255, 0.1);
+        transform: translateY(-2px) scale(1.02);
+        box-shadow: 0 4px 8px var(--shadow);
+    }
+
+    .admin-main-content {
+        margin-left: 260px;
+        width: calc(100% - 260px);
+        min-height: 100vh;
+        background-color: var(--light-bg);
+        transition: margin-left 0.3s ease-in-out, width 0.3s ease-in-out;
+        overflow-y: auto; /* Ensure content area scrolls naturally */
+        scroll-behavior: smooth;
+    }
+
+     /* Prevent scroll interference on hover */
+      .card, .btn {
+    pointer-events: auto; /* Ensure hover events don't mess with scrolling */
+    }
+
+    .admin-sidebar.toggled ~ .admin-main-content {
+        margin-left: 104px;
+        width: calc(100% - 104px);
+    }
+
+    @media (max-width: 768px) {
+        .admin-sidebar {
+            width: 0;
+            overflow: hidden;
+            transform: perspective(1000px) rotateY(10deg);
+        }
+        .admin-sidebar.toggled {
+            width: 260px;
+            transform: perspective(1000px) rotateY(0deg);
+        }
+        .admin-main-content {
+            margin-left: 0;
+            width: 100%;
+            padding: 15px;
+        }
+        .admin-sidebar.toggled ~ .admin-main-content {
+            margin-left: 260px;
+            width: calc(100% - 260px);
+        }
+    }
+
+    /* Card Styling with 3D Effect */
+    .card {
+        width: 100%;
+        max-width: 1200px;
+        margin: 20px auto;
+        border: none;
+        border-radius: 15px;
+        background: #ffffff;
+        box-shadow: 0 8px 24px var(--shadow);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        transform: perspective(1000px) translateZ(0);
+    }
+
+    .card:hover {
+        transform: perspective(1000px) translateZ(10px);
+        box-shadow: 0 12px 32px var(--shadow);
+    }
+
+    .card-header {
+        background: var(--gradient-bg);
+        color: white;
+        border-radius: 15px 15px 0 0;
+        padding: 15px 20px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .card-body {
+        padding: 20px;
+    }
+
+    /* Form Elements Styling */
+    .form-group {
+        margin-bottom: 1.5rem;
+        position: relative;
+    }
+
+    .form-control, .select2-container--default .select2-selection--single {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 12px;
+        transition: all 0.3s ease;
+        background: #f9f9f9;
+        box-shadow: inset 0 2px 4px var(--shadow);
+    }
+
+    .form-control:focus, .select2-container--default .select2-selection--single:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 10px var(--input-glow);
+        transform: translateY(-2px);
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        transition: transform 0.3s ease;
+    }
+
+    .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow {
+        transform: rotate(180deg);
+    }
+
+    /* Button Styling with 3D Push Effect */
+    .btn {
+        border-radius: 8px;
+        padding: 10px 20px;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 10px var(--shadow);
+        transform: translateY(0);
+    }
+
+    /* Ensure Add Trip button is always visible */
+.btn-primary {
+    opacity: 1 !important; /* Force visibility */
+    visibility: visible !important; /* Prevent hiding */
+    display: inline-block !important; /* Ensure button is always shown */
+    transform: translateY(0); /* Reset any transform hiding */
+    transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease; /* Smooth transitions */
+}
+
+.btn-primary:hover {
+    transform: translateY(-3px); /* Maintain hover lift effect */
+    box-shadow: 0 6px 14px var(--shadow); /* Maintain shadow effect */
+    background: var(--button-hover); /* Slightly darker on hover */
+}
+
+/* Ensure button container doesn't hide the button */
+.card-body .btn-primary {
+    margin-right: 10px; /* Space between buttons */
+}
+
+    .btn-success {
+        background: linear-gradient(135deg, #28a745, #1e7e34);
+        border: none;
+    }
+
+    .btn-warning {
+        background: linear-gradient(135deg, #ffc107, #e0a800);
+        border: none;
+    }
+
+    
+
+    .btn:active {
+        transform: translateY(1px);
+        box-shadow: 0 2px 6px var(--shadow);
+    }
+
+    /* Error Messages */
+    .error_div {
+        color: #dc3545;
+        font-size: 12px;
+        font-weight: bold;
+        margin-top: 5px;
+        transition: opacity 0.3s ease;
+    }
+
+    .is-invalid {
+        border-color: #dc3545 !important;
+        box-shadow: 0 0 10px rgba(220, 53, 69, 0.3) !important;
+    }
+
+    /* Loader Styling */
+    .loader1 {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 9999;
+        background: url('assets/plugins/css/images/umrahcar.png') 50% 50% no-repeat rgba(249, 249, 249, 0.9);
+        display: none;
+        backdrop-filter: blur(5px);
+    }
+
+    /* Topbar Styling */
+    .topbar {
+        background: #ffffff;
+        box-shadow: 0 4px 12px var(--shadow);
+        padding: 10px 20px;
+        border-radius: 0 0 15px 15px;
+    }
+
+    /* Alert Styling */
+    .alert {
+        border-radius: 8px;
+        box-shadow: 0 4px 12px var(--shadow);
+        transition: all 0.3s ease;
+    }
+
+    .alert:hover {
+        transform: translateY(-2px);
+    }
+
+    /* Grand Total Input */
+    .trip_fee.clr_success {
+        border-color: #28a745;
+        box-shadow: 0 0 10px rgba(40, 167, 69, 0.3);
+        font-weight: bold;
+        background: linear-gradient(135deg, #f0fff4, #e6fffa);
+    }
+    /* Adjust Grand Total field width */
+.form-group.text-center .form-control {
+    max-width: 200px; /* Reduced width for compact look */
+    margin: 0 auto; /* Keep centered */
+    padding: 10px; /* Consistent padding */
+}
+
+/* Ensure error message alignment */
+.form-group.text-center .error_div {
+    text-align: center;
+}
+
+/* Optional: Adjust label for better spacing */
+.form-group.text-center label {
+    display: block; /* Ensure label is above input */
+    margin-bottom: 8px; /* Consistent spacing */
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .form-group.text-center .form-control {
+        max-width: 100%; /* Full width on mobile for usability */
+        min-width: 150px; /* Minimum width to avoid too small input */
+    }
+}
+    .select2-container--default .select2-selection--single {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    border-radius: 8px;
+    background: #f9f9f9;
+    box-shadow: inset 0 2px 4px var(--shadow);
+    transition: all 0.3s ease;
+}
+
+.select2-container--default .select2-selection--single:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px var(--input-glow);
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 44px;
+    padding-left: 12px;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 44px;
+}
+</style>
+</head>
+<body id="page-top">
+    <div id="wrapper">
+        <?php require_once '../includes/sidebar.php'; ?>
+        <div id="content-wrapper" class="d-flex flex-column admin-main-content">
+            <div id="content">
+                <nav class="topbar d-flex justify-content-between align-items-center px-4 shadow-sm">
+                    <div class="d-flex align-items-center gap-3">
+                        <img src="<?= htmlspecialchars($logoPath); ?>" alt="Logo" style="height: 40px;">
+                        <div class="fw-bold text-primary">📊 Dashboard</div>
+                    </div>
+                    <div class="dropdown">
+                        <button class="btn btn-light d-flex align-items-center gap-2 dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <img src="<?= htmlspecialchars($userLogo); ?>" alt="User" style="width: 35px; height: 35px; border-radius: 50%; object-fit: cover;">
+                            <span class="fw-semibold"><?= htmlspecialchars($userName); ?></span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="profile.php">👤 Profile</a></li>
+                            <li><a class="dropdown-item" href="logout.php">🔒 Logout</a></li>
+                        </ul>
+                    </div>
+                </nav>
+                <div class="container-fluid">
+                    <?php
+                    if (isset($_SESSION['success_message'])) {
+                        echo '<div class="alert alert-success alert-dismissible fade show text-center" role="alert">';
+                        echo htmlspecialchars($_SESSION['success_message']);
+                        echo '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+                        echo '</div>';
+                        unset($_SESSION['success_message']);
+                    }
+                    if (isset($_SESSION['error_message'])) {
+                        echo '<div class="alert alert-danger alert-dismissible fade show text-center" role="alert">';
+                        echo htmlspecialchars($_SESSION['error_message']);
+                        echo '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+                        echo '</div>';
+                        unset($_SESSION['error_message']);
+                    }
+                    ?>
+                    <h2 class="h3 mb-4 text-gray-800">New Booking Form</h2>
+                    <form id="bookingForm" action="bookings-new.php" method="POST">
+                        <input type="hidden" name="csrf_token" id="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']); ?>">
+                        <div class="card shadow mb-4">
+                            <div class="card-header py-3">
+                                <h6 class="m-0 font-weight-bold text-primary">General Booking Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="bookedBy">Booked By Agent <span class="text-danger">*</span></label>
+                                        <select id="bookedBy" name="bookedBy" class="form-control select2" required>
+                                            <option value="">Select Agent</option>
+                                        </select>
+                                        <div class="error_div"><span id="error_bookedBy"></span></div>
+                                    </div>
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="guestName">Guest Name <span class="text-danger">*</span></label>
+                                        <input type="text" id="guestName" name="guest_name" class="form-control" required placeholder="Enter Guest Name">
+                                        <div class="error_div"><span id="error_guestName"></span></div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="guestContactNo">Guest Contact No <span class="text-danger">*</span></label>
+                                        <input type="text" id="guestContactNo" name="guest_contact_no" class="form-control" required placeholder="Enter Contact Number" pattern="\d{10,15}">
+                                        <div class="error_div"><span id="error_guestContactNo"></span></div>
+                                    </div>
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="guestWhatsappNo">Guest Whatsapp No</label>
+                                        <div class="input-group">
+                                            <input type="text" id="guestWhatsappNo" name="guest_whatsapp_no" class="form-control" placeholder="Enter Whatsapp Number" pattern="\d{10,15}">
+                                            <div class="input-group-append input-group-text">
+                                                <input type="checkbox" id="sameAsContact" aria-label="Same as Contact Number">
+                                                <label class="form-check-label ms-2 mb-0" for="sameAsContact">Same as Contact</label>
+                                            </div>
+                                        </div>
+                                        <div class="error_div"><span id="error_guestWhatsappNo"></span></div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="visaType">Visa Type <span class="text-danger">*</span></label>
+                                        <select id="visaType" name="visaType" class="form-control select2" required>
+                                            <option value="">Select Visa Type</option>
+                                        </select>
+                                        <div class="error_div"><span id="error_visaType"></span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card shadow mb-4">
+                            <div class="card-header py-3">
+                                <h6 class="m-0 font-weight-bold text-primary">Pickup / Drop Off Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="paymentType">Payment Type <span class="text-danger">*</span></label>
+                                        <select id="paymentType" name="payment_type" class="form-control select2" required>
+                                            <option value="">Select Payment Type</option>
+                                            <option value="credit">Credit</option>
+                                            <option value="cash">Cash</option>
+                                        </select>
+                                        <div class="error_div"><span id="error_paymentType"></span></div>
+                                    </div>
+                                    <div class="col-md-6 form-group mb-3" id="cashAmountField" style="display:none;">
+                                        <label for="cashAmount">Cash Received from Guest <span class="text-danger">*</span></label>
+                                        <input type="number" id="cashAmount" name="cash_amount" class="form-control" placeholder="Enter Cash Amount" min="0" step="0.01">
+                                        <div class="error_div"><span id="error_cashAmount"></span></div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="pickupLocation">Pickup Location <span class="text-danger">*</span></label>
+                                        <select id="pickupLocation" name="pickup_location" class="form-control select2" required>
+                                            <option value="">Select Pickup Location</option>
+                                        </select>
+                                        <div class="error_div"><span id="error_pickupLocation"></span></div>
+                                    </div>
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="dropoffLocation">Dropoff Location <span class="text-danger">*</span></label>
+                                        <select id="dropoffLocation" name="dropoff_location" class="form-control select2" required>
+                                            <option value="">Select Dropoff Location</option>
+                                        </select>
+                                        <div class="error_div"><span id="error_dropoffLocation"></span></div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="pickupHotel">Pickup Hotel</label>
+                                        <select id="pickupHotel" name="pickup_hotel_id" class="form-control select2" disabled>
+                                            <option value="">No Need To Select Hotel</option>
+                                        </select>
+                                        <div class="error_div"><span id="error_pickupHotel"></span></div>
+                                    </div>
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="dropoffHotel">Dropoff Hotel</label>
+                                        <select id="dropoffHotel" name="dropoff_hotel_id" class="form-control select2" disabled>
+                                            <option value="">No Need To Select Hotel</option>
+                                        </select>
+                                        <div class="error_div"><span id="error_dropoffHotel"></span></div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="pickupDate">Pickup Date <span class="text-danger">*</span></label>
+                                        <input type="text" id="pickupDate" name="pickup_date" class="form-control datepicker" placeholder="Choose Pickup Date" required readonly>
+                                        <div class="error_div"><span id="error_pickupDate"></span></div>
+                                    </div>
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="pickupTime">Pickup Time <span class="text-danger">*</span></label>
+                                        <input type="text" id="pickupTime" name="pickup_time" class="form-control timepicker" placeholder="Choose Pickup Time (HH:MM)" required>
+                                        <div class="error_div"><span id="error_pickupTime"></span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card shadow mb-4">
+                            <div class="card-header py-3">
+                                <h6 class="m-0 font-weight-bold text-primary">Vehicle & Passengers Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="validationMessage" class="alert alert-danger" style="display:none;"></div>
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="carType_0_1">Car Type <span class="text-danger">*</span></label>
+                                        <select id="carType_0_1" name="vehicle[]" class="form-control select2" required>
+                                            <option value="">Select Car</option>
+                                        </select>
+                                        <input type="number" id="vehicleFare_0_1" name="vehicle_fare[]" class="form-control" value="0" style="display:none;">
+                                        <div class="error_div"><span id="error_carType_0_1"></span></div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-3 form-group mb-3">
+                                        <label for="noOfAdults">No Of Adults <span class="text-danger">*</span></label>
+                                        <input type="number" id="noOfAdults" name="noOfAdults" class="form-control input-passenger-cls" value="0" min="0" required>
+                                        <div class="error_div"><span id="error_noOfAdults"></span></div>
+                                    </div>
+                                    <div class="col-md-3 form-group mb-3">
+                                        <label for="noOfChilds">No Of Childs</label>
+                                        <input type="number" id="noOfChilds" name="noOfChilds" class="form-control input-passenger-cls" value="0" min="0">
+                                        <div class="error_div"><span id="error_noOfChilds"></span></div>
+                                    </div>
+                                    <div class="col-md-3 form-group mb-3">
+                                        <label for="noOfInfants">No Of Infants</label>
+                                        <input type="number" id="noOfInfants" name="noOfInfants" class="form-control input-passenger-cls" value="0" min="0">
+                                        <div class="error_div"><span id="error_noOfInfants"></span></div>
+                                    </div>
+                                    <div class="col-md-3 form-group mb-3">
+                                        <label for="totalPassengers">Total No Of Passengers</label>
+                                        <input type="text" id="totalPassengers" name="total_passengers" class="form-control" value="0" readonly>
+                                        <div class="error_div"><span id="error_totalPassengers"></span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card shadow mb-4">
+                            <div class="card-header py-3">
+                                <h6 class="m-0 font-weight-bold text-primary">Flight/Train Details <small class="text-muted">(Optional, based on location type)</small></h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3 flight-train-field">
+                                        <label for="airlineName">Airline Name</label>
+                                        <select id="airlineName" name="airlineName" class="form-control select2" disabled>
+                                            <option value="">Please Choose</option>
+                                        </select>
+                                        <div class="error_div"><span id="error_airlineName"></span></div>
+                                    </div>
+                                    <div class="col-md-6 form-group mb-3 flight-train-field">
+                                        <label for="flightDetails">Flight Details (e.g., JED/LHR)</label>
+                                        <input type="text" id="flightDetails" name="flight_details" class="form-control" placeholder="Please enter flight details" disabled>
+                                        <div class="error_div"><span id="error_flightDetails"></span></div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3 flight-train-field">
+                                        <label for="flightNumber">Flight Number</label>
+                                        <input type="text" id="flightNumber" name="flight_number" class="form-control" placeholder="Please enter flight number" disabled>
+                                        <div class="error_div"><span id="error_flightNumber"></span></div>
+                                    </div>
+                                    <div class="col-md-6 form-group mb-3 flight-train-field">
+                                        <label for="arrivalDepartureDate">Arrival/Departure Date</label>
+                                        <input type="text" id="arrivalDepartureDate" name="arrival_departure_date" class="form-control datepicker" placeholder="Please choose exact date of arrival/departure date" disabled readonly>
+                                        <div class="error_div"><span id="error_arrivalDepartureDate"></span></div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3 flight-train-field">
+                                        <label for="arrivalDepartureTime">Arrival/Departure Time</label>
+                                        <input type="text" id="arrivalDepartureTime" name="arrival_departure_time" class="form-control timepicker" placeholder="Please choose exact time of arrival/departure time" disabled>
+                                        <div class="error_div"><span id="error_arrivalDepartureTime"></span></div>
+                                    </div>
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label for="extraInformation">Extra Information / Train Timings</label>
+                                        <textarea id="extraInformation" name="extra_information" class="form-control" rows="3" placeholder="Please enter extra information OR Train Details"></textarea>
+                                        <div class="error_div"><span id="error_extraInformation"></span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="additionalTrips"></div>
+                        <div class="card shadow mb-4">
+    <div class="card-body">
+        <div class="row justify-content-center">
+            <div class="col-md-6 form-group mb-3 text-center">
+                <label for="grand_total">Grand Total</label>
+                <input type="number" id="grand_total" name="grand_total" class="form-control trip_fee clr_success" value="0" readonly>
+                <div class="error_div"><span id="error_grand_total"></span></div>
+            </div>
+        </div>
+        <div class="row justify-content-center">
+            <div class="col-md-6 form-group mb-3 d-flex justify-content-center gap-3">
+                <button type="button" class="btn btn-primary" onclick="addTrip()">Add Trip</button>
+                <button type="submit" class="btn btn-success" id="submitBookingBtn">Submit Booking</button>
+            </div>
+        </div>
+    </div>
+</div>
+                    </form>
+                </div>
+                <footer class="sticky-footer bg-white">
+                    <div class="container my-auto">
+                        <div class="copyright text-center my-auto">
+                            <span>Copyright © Your Website 2024</span>
+                        </div>
+                    </div>
+                </footer>
+            </div>
+        </div>
+        <a class="scroll-to-top rounded" href="#page-top">
+            <i class="fas fa-angle-up"></i>
+        </a>
+
+        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="/assets/js/jquery.easing.min.js"></script>
+        <script src="/assets/js/sb-admin-2.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
+        <script>
+            let pickupLocationsData = {};
+            let dropoffLocationsData = {};
+            let carsData = {};
+            let agentsData = {};
+            let flightCompaniesData = {};
+            let tripCount = 0;
+
+            const HOTEL_TYPE_ID = 3;
+            const AIRPORT_TYPE_ID = 1;
+            const TRAIN_TYPE_ID = 2;
+
+            function htmlspecialchars(str) {
+                var map = {
+                    '&': '&',
+                    '<': '<',
+                    '>': '>',
+                    '"': '"',
+                    "'": "'"
+                };
+                return String(str).replace(/[&<>"']/g, function(m) { return map[m]; });
+            }
+
+            function isNumberKey(evt) {
+                var charCode = (evt.which) ? evt.which : event.keyCode;
+                if (charCode != 46 && charCode > 31 && (charCode < 48 || charCode > 57)) {
+                    return false;
+                }
+                if (charCode == 46 && evt.target.value.indexOf('.') !== -1) {
+                    return false;
+                }
+                return true;
+            }
+
+            function initSelect2($element) {
+                if ($element.data('select2')) {
+                    $element.select2("destroy");
+                }
+                $element.select2({ width: '100%' });
+            }
+
+            function initDateAndTimePickers(tripId = null) {
+                let dateSelector = tripId === null ? '#pickupDate, #arrivalDepartureDate' : `#pickupDate_${tripId}, #arrivalDepartureDate_${tripId}`;
+                let timeSelector = tripId === null ? '#pickupTime, #arrivalDepartureTime' : `#pickupTime_${tripId}, #arrivalDepartureTime_${tripId}`;
+                flatpickr(dateSelector, {
+                    dateFormat: "d-M-Y",
+                    enableTime: false,
+                    altInput: true,
+                    altFormat: "d-F-Y",
+                    allowInput: true,
+                    clickOpens: true
+                });
+                flatpickr(timeSelector, {
+                    enableTime: true,
+                    noCalendar: true,
+                    dateFormat: "H:i",
+                    time_24hr: true,
+                    minuteIncrement: 1,
+                    allowInput: true,
+                    clickOpens: true,
+                    enableSeconds: false
+                });
+            }
+
+            function loadFlightCompanies(tripId = null) {
+                
+                $.ajax({
+                    url: 'get-flight-companies.php',
+                    method: 'GET',
+                    dataType: 'json',
+                    beforeSend: function() { $('.loader1').show(); },
+                    success: function(response) {
+                        if (response.success) {
+                            let options = '<option value="">Please Choose</option>';
+                            flightCompaniesData = {};
+                            response.data.forEach(function(company) {
+                                options += `<option value="${company.id}">${htmlspecialchars(company.name)}</option>`;
+                                flightCompaniesData[company.id] = company;
+                            });
+                            let selector = tripId === null ? '#airlineName' : `#airlineName_${tripId}`;
+                            $(selector).html(options).trigger('change');
+                            initSelect2($(selector));
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        toastr.error('Failed to load flight companies.');
+                    },
+                    complete: function() { $('.loader1').hide(); }
+                });
+            }
+
+            function loadPickupLocations(tripId = null) {
+                $.ajax({
+                    url: 'get-pickup-locations.php',
+                    method: 'GET',
+                    dataType: 'json',
+                    beforeSend: function() { $('.loader1').show(); },
+                    success: function(response) {
+                        if (response.success) {
+                            let options = '<option value="">Select Pickup Location</option>';
+                            pickupLocationsData = {};
+                            response.data.forEach(function(location) {
+                                options += `<option value="${location.id}" data-type="${location.type_id}">${htmlspecialchars(location.name)}</option>`;
+                                pickupLocationsData[location.id] = location;
+                            });
+                            let selector = tripId === null ? '#pickupLocation' : `#pickupLocation_${tripId}`;
+                            $(selector).html(options).trigger('change');
+                            initSelect2($(selector));
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        toastr.error('Failed to load pickup locations.');
+                    },
+                    complete: function() { $('.loader1').hide(); }
+                });
+            }
+
+            function loadDropoffLocations(pickupId, tripId = null) {
+                let selector = tripId === null ? '#dropoffLocation' : `#dropoffLocation_${tripId}`;
+                const $dropoffDropdown = $(selector);
+                $dropoffDropdown.html('<option value="">Loading Dropoff...</option>').prop('disabled', true);
+                dropoffLocationsData = {};
+
+                let hotelSelector = tripId === null ? '#dropoffHotel' : `#dropoffHotel_${tripId}`;
+                $(hotelSelector).html('<option value="">No Need To Select Hotel</option>').prop('disabled', true).val('');
+                initSelect2($(hotelSelector));
+
+                if (!pickupId) {
+                    $dropoffDropdown.html('<option value="">Select Pickup Location first</option>').prop('disabled', false);
+                    initSelect2($dropoffDropdown);
+                    return;
+                }
+
+                $.ajax({
+                    url: 'get-dropoffs.php',
+                    method: 'GET',
+                    dataType: 'json',
+                    data: { pickup_id: pickupId },
+                    beforeSend: function() { $('.loader1').show(); },
+                    success: function(response) {
+                        if (response && response.error) {
+                            $dropoffDropdown.html('<option value="">Error loading</option>').prop('disabled', false);
+                        } else if (response && Array.isArray(response) && response.length > 0) {
+                            let optionsHtml = '<option value="">Select Dropoff Location</option>';
+                            response.forEach(function(location) {
+                                optionsHtml += `<option value="${location.id}" data-type="${location.type_id}">${htmlspecialchars(location.name)}</option>`;
+                                dropoffLocationsData[location.id] = location;
+                            });
+                            $dropoffDropdown.html(optionsHtml).prop('disabled', false).trigger('change');
+                        } else {
+                            $dropoffDropdown.html('<option value="">No dropoff locations found</option>').prop('disabled', false);
+                        }
+                        initSelect2($dropoffDropdown);
+                    },
+                    error: function(xhr, status, error) {
+                        toastr.error('Failed to load dropoff locations.');
+                        $dropoffDropdown.html('<option value="">Error loading</option>').prop('disabled', false);
+                        initSelect2($dropoffDropdown);
+                    },
+                    complete: function() { $('.loader1').hide(); }
+                });
+            }
+
+            function loadHotels(cityId, $hotelDropdown) {
+                $hotelDropdown.html('<option value="">Loading Hotels...</option>').prop('disabled', true);
+                if (!cityId) {
+                    $hotelDropdown.html('<option value="">No Need To Select Hotel</option>').prop('disabled', true);
+                    initSelect2($hotelDropdown);
+                    return;
+                }
+                $.ajax({
+                    url: 'get-hotels.php',
+                    method: 'GET',
+                    dataType: 'json',
+                    data: { city_id: cityId },
+                    beforeSend: function() { $('.loader1').show(); },
+                    success: function(response) {
+                        if (response.success && response.data.length > 0) {
+                            let optionsHtml = '<option value="">Select Hotel</option>';
+                            response.data.forEach(function(hotel) {
+                                optionsHtml += `<option value="${hotel.id}">${htmlspecialchars(hotel.name)}</option>`;
+                            });
+                            $hotelDropdown.html(optionsHtml).prop('disabled', false);
+                        } else {
+                            $hotelDropdown.html('<option value="">No Hotels Found</option>').prop('disabled', true);
+                        }
+                        initSelect2($hotelDropdown);
+                    },
+                    error: function(xhr, status, error) {
+                        toastr.error('Failed to load hotels.');
+                        $hotelDropdown.html('<option value="">Error loading hotels</option>').prop('disabled', true);
+                        initSelect2($hotelDropdown);
+                    },
+                    complete: function() { $('.loader1').hide(); }
+                });
+            }
+
+            function loadCars(tripId = null) {
+                let selector = tripId === null ? '#carType_0_1' : `#carType_${tripId}_1`;
+                $.ajax({
+                    url: 'get-cars.php',
+                    method: 'GET',
+                    dataType: 'json',
+                    beforeSend: function() { $('.loader1').show(); },
+                    success: function(response) {
+                        if (response.success) {
+                            let options = '<option value="">Select Car</option>';
+                            carsData = {};
+                            response.data.forEach(function(car) {
+                                options += `<option value="${car.id}" data-capacity="${car.capacity}">${htmlspecialchars(car.name)}</option>`;
+                                carsData[car.id] = car;
+                            });
+                            $(selector).html(options).trigger('change');
+                            initSelect2($(selector));
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        toastr.error('Failed to load vehicles.');
+                    },
+                    complete: function() { $('.loader1').hide(); }
+                });
+            }
+
+            function loadAgents() {
+                $.ajax({
+                    url: 'get-agents.php',
+                    method: 'GET',
+                    dataType: 'json',
+                    beforeSend: function() { $('.loader1').show(); },
+                    success: function(response) {
+                        if (response.success) {
+                            let options = '<option value="">Select Agent</option>';
+                            agentsData = {};
+                            response.data.forEach(function(agent) {
+                                options += `<option value="${agent.id}">${htmlspecialchars(agent.name)}</option>`;
+                                agentsData[agent.id] = { name: agent.name, category_id: agent.category_id };
+                            });
+                            $('#bookedBy').html(options).trigger('change');
+                            initSelect2($('#bookedBy'));
+                            console.log('bookedBy value:', $('#bookedBy').val());
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        toastr.error('Failed to load agents.');
+                    },
+                    complete: function() { $('.loader1').hide(); }
+                });
+            }
+
+            function loadVisaTypes() {
+                $.ajax({
+                    url: 'get-visa-types.php',
+                    method: 'GET',
+                    dataType: 'json',
+                    beforeSend: function() { $('.loader1').show(); },
+                    success: function(response) {
+                        if (response.success) {
+                            let options = '<option value="">Select Visa Type</option>';
+                            response.data.forEach(function(visa) {
+                                options += `<option value="${visa.id}">${htmlspecialchars(visa.type_name)}</option>`;
+                            });
+                            $('#visaType').html(options).trigger('change');
+                            initSelect2($('#visaType'));
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        toastr.error('Failed to load visa types.');
+                    },
+                    complete: function() { $('.loader1').hide(); }
+                });
+            }
+
+            function manageFlightTrainFields(tripId = null) {
+                let pickupSelector = tripId === null ? '#pickupLocation' : `#pickupLocation_${tripId}`;
+                let dropoffSelector = tripId === null ? '#dropoffLocation' : `#dropoffLocation_${tripId}`;
+                let flightFieldsSelector = tripId === null ? '.flight-train-field' : `.flight-train-field-second#flightTrainField_${tripId}`;
+                let pickupId = $(pickupSelector).val();
+                let dropoffId = $(dropoffSelector).val();
+                let pickupLocationData = pickupLocationsData[pickupId];
+                let dropoffLocationData = dropoffLocationsData[dropoffId];
+                let pickupLocationType = pickupLocationData ? pickupLocationData.type_id : null;
+                let dropoffLocationType = dropoffLocationData ? dropoffLocationData.type_id : null;
+
+                const isAirport = (pickupLocationType == AIRPORT_TYPE_ID || dropoffLocationType == AIRPORT_TYPE_ID);
+                const isTrain = (pickupLocationType == TRAIN_TYPE_ID || dropoffLocationType == TRAIN_TYPE_ID);
+
+                let airlineSelector = tripId === null ? '#airlineName' : `#airlineName_${tripId}`;
+                let flightDetailsSelector = tripId === null ? '#flightDetails' : `#flightDetails_${tripId}`;
+                let flightNumberSelector = tripId === null ? '#flightNumber' : `#flightNumber_${tripId}`;
+                let arrivalDateSelector = tripId === null ? '#arrivalDepartureDate' : `#arrivalDepartureDate_${tripId}`;
+                let arrivalTimeSelector = tripId === null ? '#arrivalDepartureTime' : `#arrivalDepartureTime_${tripId}`;
+
+                const $airlineName = $(airlineSelector);
+                const $flightDetails = $(flightDetailsSelector);
+                const $flightNumber = $(flightNumberSelector);
+                const $arrivalDate = $(arrivalDateSelector);
+                const $arrivalTime = $(arrivalTimeSelector);
+
+                $(flightFieldsSelector).hide();
+$airlineName.prop('disabled', true).prop('required', false).val('');
+$flightDetails.prop('disabled', true).prop('required', false).val('');
+$flightNumber.prop('disabled', true).prop('required', false).val('');
+$arrivalDate.prop('disabled', true).prop('required', false).val('');
+$arrivalTime.prop('disabled', true).prop('required', false).val('');
+
+if (isAirport) {
+    $(flightFieldsSelector).show();
+    $airlineName.prop('disabled', false).prop('required', true);
+    $flightDetails.prop('disabled', false).prop('required', true);
+    $flightNumber.prop('disabled', false).prop('required', true);
+    $arrivalDate.prop('disabled', false).prop('required', true);
+    $arrivalTime.prop('disabled', false).prop('required', true);
+    initSelect2($airlineName);
+    initDateAndTimePickers(tripId);
+} else if (isTrain) {
+    $(flightFieldsSelector).show();
+    $arrivalDate.prop('disabled', false).prop('required', true);
+    $arrivalTime.prop('disabled', false).prop('required', true);
+    initDateAndTimePickers(tripId);
+}
+            }
+
+            function handleLocationChange(locationId, type, $locationDropdown, $hotelDropdown, tripId = null) {
+                let locationData = (type === 'pickup') ? pickupLocationsData[locationId] : dropoffLocationsData[locationId];
+                if (locationData && locationData.type_id == HOTEL_TYPE_ID) {
+                    $hotelDropdown.prop('disabled', false).prop('required', true);
+                    loadHotels(locationData.city_id, $hotelDropdown);
+                } else {
+                    $hotelDropdown.html('<option value="">No Need To Select Hotel</option>').prop('disabled', true).val('');
+                    $hotelDropdown.prop('required', false);
+                    initSelect2($hotelDropdown);
+                }
+                manageFlightTrainFields(tripId);
+            }
+
+            function calculateTotalPassengers(tripId = null) {
+                let adultsSelector = tripId === null ? '#noOfAdults' : `#noOfAdults_${tripId}`;
+                let childsSelector = tripId === null ? '#noOfChilds' : `#noOfChilds_${tripId}`;
+                let totalSelector = tripId === null ? '#totalPassengers' : `#totalPassengers_${tripId}`;
+                let adults = parseInt($(adultsSelector).val()) || 0;
+                let childs = parseInt($(childsSelector).val()) || 0;
+                let total = adults + childs;
+                $(totalSelector).val(total);
+                validateCarAndRoute(tripId);
+            }
+
+            function validateCarAndRoute(tripId = null) {
+                
+                
+                let pickupSelector = tripId === null ? '#pickupLocation' : `#pickupLocation_${tripId}`;
+                let dropoffSelector = tripId === null ? '#dropoffLocation' : `#dropoffLocation_${tripId}`;
+                let totalSelector = tripId === null ? '#totalPassengers' : `#totalPassengers_${tripId}`;
+                let errorSelector = tripId === null ? '#validationMessage' : `#errorMessage_${tripId}`;
+                let carSelector = tripId === null ? '#carType_0_1' : `#carType_${tripId}_1`;
+                let fareSelector = tripId === null ? '#vehicleFare_0_1' : `#vehicleFare_${tripId}_1`;
+                let pickupLocationId = $(pickupSelector).val();
+                let dropoffLocationId = $(dropoffSelector).val();
+                let bookedByAgentId = $('#bookedBy').val();
+                let totalPassengers = parseInt($(totalSelector).val()) || 0;
+                let carTypeId = $(carSelector).val();
+
+                const $validationMessage = $(errorSelector);
+                $validationMessage.text('').hide();
+
+                let agentCategory = null;
+                if (bookedByAgentId && agentsData[bookedByAgentId]) {
+                    agentCategory = agentsData[bookedByAgentId].category_id;
+                }
+                console.log('validateCarAndRoute inputs:', {
+    pickupLocationId,
+    dropoffLocationId,
+    carTypeId,
+    bookedByAgentId,
+    agentCategory,
+    totalPassengers
+});
+
+                if (!pickupLocationId || !dropoffLocationId || !carTypeId || !bookedByAgentId || agentCategory === null || totalPassengers === 0) {
+                    return;
+                }
+
+                $.ajax({
+                    url: 'check-route-fare.php',
+                    method: 'POST',
+                    dataType: 'json',
+                    data: {
+                        pickup_location_id: pickupLocationId,
+                        dropoff_location_id: dropoffLocationId,
+                        car_type_id: carTypeId,
+                        agent_category_id: agentCategory,
+                        total_passengers: totalPassengers
+                    },
+                    beforeSend: function() { $('.loader1').show(); },
+                    success: function(response) {
+                        if (response.success) {
+                            $(fareSelector).val(response.fare);
+                            $validationMessage.text('').hide();
+                            updateGrandTotal();
+                        } else {
+                            $(fareSelector).val(0);
+                            $validationMessage.text("Error: " + response.message).show();
+                            toastr.error(response.message);
+                            updateGrandTotal();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        $(fareSelector).val(0);
+                        $validationMessage.text("An unexpected error occurred during validation. Please try again.").show();
+                        toastr.error("Failed to validate route and fare.");
+                        updateGrandTotal();
+                    },
+                    complete: function() { $('.loader1').hide(); }
+                });
+            }
+
+            function addTrip() {
+                tripCount++;
+                let tripHtml = `
+                    <div class="card shadow mb-4 trip-section" id="trip_${tripCount}">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Additional Trip ${tripCount} <a href="javascript:void(0)" onclick="removeTrip(${tripCount})" class="btn btn-warning btn-sm float-end"><i class="fas fa-minus"></i></a></h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="paymentType_${tripCount}">Payment Type <span class="text-danger">*</span></label>
+                                    <select id="paymentType_${tripCount}" name="payment_type_second[]" class="form-control select2" required>
+                                        <option value="">Select Payment Type</option>
+                                        <option value="credit">Credit</option>
+                                        <option value="cash">Cash</option>
+                                    </select>
+                                    <div class="error_div"><span id="error_paymentType_${tripCount}"></span></div>
+                                </div>
+                                <div class="col-md-6 form-group mb-3" id="cashAmountField_${tripCount}" style="display:none;">
+                                    <label for="cashAmount_${tripCount}">Cash Received from Guest <span class="text-danger">*</span></label>
+                                    <input type="number" id="cashAmount_${tripCount}" name="cash_amount_second[]" class="form-control" placeholder="Enter Cash Amount" min="0" step="0.01">
+                                    <div class="error_div"><span id="error_cashAmount_${tripCount}"></span></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="pickupLocation_${tripCount}">Pickup Location <span class="text-danger">*</span></label>
+                                    <select id="pickupLocation_${tripCount}" name="pickup_location_second[]" class="form-control select2" required>
+                                        <option value="">Select Pickup Location</option>
+                                    </select>
+                                    <div class="error_div"><span id="error_pickupLocation_${tripCount}"></span></div>
+                                </div>
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="dropoffLocation_${tripCount}">Dropoff Location <span class="text-danger">*</span></label>
+                                    <select id="dropoffLocation_${tripCount}" name="dropoff_location_second[]" class="form-control select2" required>
+                                        <option value="">Select Dropoff Location</option>
+                                    </select>
+                                    <div class="error_div"><span id="error_dropoffLocation_${tripCount}"></span></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="pickupHotel_${tripCount}">Pickup Hotel</label>
+                                    <select id="pickupHotel_${tripCount}" name="pickup_hotel_second[]" class="form-control select2" disabled>
+                                        <option value="">No Need To Select Hotel</option>
+                                    </select>
+                                    <div class="error_div"><span id="error_pickupHotel_${tripCount}"></span></div>
+                                </div>
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="dropoffHotel_${tripCount}">Dropoff Hotel</label>
+                                    <select id="dropoffHotel_${tripCount}" name="dropoff_hotel_second[]" class="form-control select2" disabled>
+                                        <option value="">No Need To Select Hotel</option>
+                                    </select>
+                                    <div class="error_div"><span id="error_dropoffHotel_${tripCount}"></span></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="pickupDate_${tripCount}">Pickup Date <span class="text-danger">*</span></label>
+                                    <input type="text" id="pickupDate_${tripCount}" name="pickup_date_second[]" class="form-control datepicker" placeholder="Choose Pickup Date" required readonly>
+                                    <div class="error_div"><span id="error_pickupDate_${tripCount}"></span></div>
+                                </div>
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="pickupTime_${tripCount}">Pickup Time <span class="text-danger">*</span></label>
+                                    <input type="text" id="pickupTime_${tripCount}" name="pickup_time_second[]" class="form-control timepicker" placeholder="Choose Pickup Time (HH:MM)" required>
+                                    <div class="error_div"><span id="error_pickupTime_${tripCount}"></span></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="carType_${tripCount}_1">Car Type <span class="text-danger">*</span></label>
+                                    <select id="carType_${tripCount}_1" name="vehicle_second_${tripCount}[]" class="form-control select2" required>
+                                        <option value="">Select Car</option>
+                                    </select>
+                                    <input type="number" id="vehicleFare_${tripCount}_1" name="vehicle_fare_second_${tripCount}[]" class="form-control" value="0" style="display:none;">
+                                    <div class="error_div"><span id="error_carType_${tripCount}_1"></span></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-3 form-group mb-3">
+                                    <label for="noOfAdults_${tripCount}">No Of Adults <span class="text-danger">*</span></label>
+                                    <input type="number" id="noOfAdults_${tripCount}" name="noOfAdults_second[]" class="form-control input-passenger-cls-second" value="0" min="0" required>
+                                    <div class="error_div"><span id="error_noOfAdults_${tripCount}"></span></div>
+                                </div>
+                                <div class="col-md-3 form-group mb-3">
+                                    <label for="noOfChilds_${tripCount}">No Of Childs</label>
+                                    <input type="number" id="noOfChilds_${tripCount}" name="no_of_childs_second[]" class="form-control input-passenger-cls-second" value="0" min="0">
+                                    <div class="error_div"><span id="error_noOfChilds_${tripCount}"></span></div>
+                                </div>
+                                <div class="col-md-3 form-group mb-3">
+                                    <label for="noOfInfants_${tripCount}">No Of Infants</label>
+                                    <input type="number" id="noOfInfants_${tripCount}" name="no_of_infants_second[]" class="form-control input-passenger-cls-second" value="0" min="0">
+                                    <div class="error_div"><span id="error_noOfInfants_${tripCount}"></span></div>
+                                </div>
+                                <div class="col-md-3 form-group mb-3">
+                                    <label for="totalPassengers_${tripCount}">Total No Of Passengers</label>
+                                    <input type="text" id="totalPassengers_${tripCount}" name="total_passengers_second[]" class="form-control" value="0" readonly>
+                                    <div class="error_div"><span id="error_totalPassengers_${tripCount}"></span></div>
+                                </div>
+                            </div>
+                            <div class="row flight-train-field-second" id="flightTrainField_${tripCount}" style="display:none;">
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="airlineName_${tripCount}">Airline Name</label>
+                                    <select id="airlineName_${tripCount}" name="airlineName_second[]" class="form-control select2" disabled>
+                                        <option value="">Please Choose</option>
+                                    </select>
+                                    <div class="error_div"><span id="error_airlineName_${tripCount}"></span></div>
+                                </div>
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="flightDetails_${tripCount}">Flight Details (e.g., JED/LHR)</label>
+                                    <input type="text" id="flightDetails_${tripCount}" name="flight_details_second[]" class="form-control" placeholder="Please enter flight details" disabled>
+                                    <div class="error_div"><span id="error_flightDetails_${tripCount}"></span></div>
+                                </div>
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="flightNumber_${tripCount}">Flight Number</label>
+                                    <input type="text" id="flightNumber_${tripCount}" name="flight_number_second[]" class="form-control" placeholder="Please enter flight number" disabled>
+                                    <div class="error_div"><span id="error_flightNumber_${tripCount}"></span></div>
+                                </div>
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="arrivalDepartureDate_${tripCount}">Arrival/Departure Date</label>
+                                    <input type="text" id="arrivalDepartureDate_${tripCount}" name="arrival_departure_date_second[]" class="form-control datepicker" placeholder="Please choose exact date of arrival/departure date" disabled readonly>
+                                    <div class="error_div"><span id="error_arrivalDepartureDate_${tripCount}"></span></div>
+                                </div>
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="arrivalDepartureTime_${tripCount}">Arrival/Departure Time</label>
+                                    <input type="text" id="arrivalDepartureTime_${tripCount}" name="arrival_departure_time_second[]" class="form-control timepicker" placeholder="Please choose exact time of arrival/departure time" disabled>
+                                    <div class="error_div"><span id="error_arrivalDepartureTime_${tripCount}"></span></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 form-group mb-3">
+                                    <label for="extraInformation_${tripCount}">Extra Information / Train Timings</label>
+                                    <textarea id="extraInformation_${tripCount}" name="extra_information_second[]" class="form-control" rows="3" placeholder="Please enter extra information OR Train Details"></textarea>
+                                    <div class="error_div"><span id="error_extraInformation_${tripCount}"></span></div>
+                                </div>
+                                <div class="col-md-6 form-group mb-3">
+                                    <div id="errorMessage_${tripCount}" class="alert alert-danger" style="display:none;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                $('#additionalTrips').append(tripHtml);
+                initSelect2($(`#pickupLocation_${tripCount}, #dropoffLocation_${tripCount}, #pickupHotel_${tripCount}, #dropoffHotel_${tripCount}, #paymentType_${tripCount}, #carType_${tripCount}_1, #airlineName_${tripCount}`));
+                initDateAndTimePickers(tripCount);
+                loadPickupLocations(tripCount);
+                loadCars(tripCount);
+                loadFlightCompanies(tripCount);
+
+                $(`#paymentType_${tripCount}`).on('change', function() {
+                    if ($(this).val() === 'cash') {
+                        $(`#cashAmountField_${tripCount}`).show().find('input').prop('required', true);
+                    } else {
+                        $(`#cashAmountField_${tripCount}`).hide().find('input').prop('required', false).val('');
+                    }
+                }).trigger('change');
+
+                $(`#pickupLocation_${tripCount}`).on('change', function() {
+                    let selectedPickupId = $(this).val();
+                    loadDropoffLocations(selectedPickupId, tripCount);
+                    handleLocationChange(selectedPickupId, 'pickup', $(this), $(`#pickupHotel_${tripCount}`), tripCount);
+                    validateCarAndRoute(tripCount);
+                });
+
+                $(`#dropoffLocation_${tripCount}`).on('change', function() {
+                    let selectedDropoffId = $(this).val();
+                    handleLocationChange(selectedDropoffId, 'dropoff', $(this), $(`#dropoffHotel_${tripCount}`), tripCount);
+                    validateCarAndRoute(tripCount);
+                });
+
+                $(`#carType_${tripCount}_1`).on('change', function() {
+                    validateCarAndRoute(tripCount);
+                });
+
+                $(`#noOfAdults_${tripCount}, #noOfChilds_${tripCount}`).on('input', function() {
+                    calculateTotalPassengers(tripCount);
+                });
+            }
+
+            function removeTrip(tripId) {
+                $(`#trip_${tripId}`).remove();
+                updateGrandTotal();
+            }
+
+            function updateGrandTotal() {
+                    let grandTotal = 0;
+                    $('input[name="vehicle_fare[]"], input[name*="vehicle_fare_second_"]').each(function() {
+                        let fare = parseFloat($(this).val()) || 0;
+                        grandTotal += fare;
+                    });
+                    $('#grand_total').val(grandTotal.toFixed(2));
+                }
+
+                $(document).ready(function() {
+                    loadPickupLocations();
+                    loadCars();
+                    loadAgents();
+                    loadVisaTypes();
+                    loadFlightCompanies();
+                    initSelect2($('select'));
+                    initDateAndTimePickers();
+                    
+                    $('#paymentType').on('change', function() {
+                        if ($(this).val() === 'cash') {
+                            $('#cashAmountField').show().find('input').prop('required', true);
+                        } else {
+                            $('#cashAmountField').hide().find('input').prop('required', false).val('');
+                        }
+                    }).trigger('change');
+
+                    $('#pickupLocation').on('change', function() {
+                        let selectedPickupId = $(this).val();
+                        loadDropoffLocations(selectedPickupId);
+                        handleLocationChange(selectedPickupId, 'pickup', $(this), $('#pickupHotel'));
+                        validateCarAndRoute();
+                    });
+
+                    $('#dropoffLocation').on('change', function() {
+                        let selectedDropoffId = $(this).val();
+                        handleLocationChange(selectedDropoffId, 'dropoff', $(this), $('#dropoffHotel'));
+                        validateCarAndRoute();
+                    });
+
+                    $('#carType_0_1').on('change', function() {
+                        validateCarAndRoute();
+                    });
+
+                    $('#noOfAdults, #noOfChilds').on('input', function() {
+                        calculateTotalPassengers();
+                    });
+
+                    $('#sameAsContact').on('change', function() {
+                        if ($(this).is(':checked')) {
+                            $('#guestWhatsappNo').val($('#guestContactNo').val()).prop('readonly', true);
+                        } else {
+                            $('#guestWhatsappNo').prop('readonly', false);
+                        }
+                    });
+
+                    $('#guestContactNo').on('input', function() {
+                        if ($('#sameAsContact').is(':checked')) {
+                            $('#guestWhatsappNo').val($(this).val());
+                        }
+                    });
+
+                    $('#bookingForm').validate({
+                        rules: {
+                            guest_name: { required: true, minlength: 2 },
+                            guest_contact_no: { required: true, digits: true, minlength: 10, maxlength: 15 },
+                            guest_whatsapp_no: { digits: true, minlength: 10, maxlength: 15 },
+                            bookedBy: { required: true },
+                            visaType: { required: true },
+                            pickup_location: { required: true },
+                            dropoff_location: { required: true },
+                            pickup_date: { required: true },
+                            pickup_time: { required: true },
+                            'vehicle[]': { required: true },
+                            noOfAdults: { required: true, min: 1 },
+                            cash_amount: { required: function(element) { return $('#paymentType').val() === 'cash'; }, min: 0 },
+                            pickup_hotel_id: { required: function(element) { return $('#pickupHotel').prop('disabled') === false; } },
+                            dropoff_hotel_id: { required: function(element) { return $('#dropoffHotel').prop('disabled') === false; } },
+                            airlineName: { required: function(element) { return $('#airlineName').prop('required'); } },
+                            flight_details: { required: function(element) { return $('#flightDetails').prop('required'); } },
+                            flight_number: { required: function(element) { return $('#flightNumber').prop('required'); } },
+                            arrival_departure_date: { required: function(element) { return $('#arrivalDepartureDate').prop('required'); } },
+                            arrival_departure_time: { required: function(element) { return $('#arrivalDepartureTime').prop('required'); } }
+                        },
+                        messages: {
+                            guest_name: { required: "Please enter the guest's name", minlength: "Name must be at least 2 characters long" },
+                            guest_contact_no: { required: "Please enter the contact number", digits: "Please enter a valid number", minlength: "Contact number must be at least 10 digits", maxlength: "Contact number cannot exceed 15 digits" },
+                            guest_whatsapp_no: { digits: "Please enter a valid number", minlength: "Whatsapp number must be at least 10 digits", maxlength: "Whatsapp number cannot exceed 15 digits" },
+                            bookedBy: { required: "Please select an agent" },
+                            visaType: { required: "Please select a visa type" },
+                            pickup_location: { required: "Please select a pickup location" },
+                            dropoff_location: { required: "Please select a dropoff location" },
+                            pickup_date: { required: "Please select a pickup date" },
+                            pickup_time: { required: "Please select a pickup time" },
+                            'vehicle[]': { required: "Please select a vehicle" },
+                            noOfAdults: { required: "Please enter the number of adults", min: "At least one adult is required" },
+                            cash_amount: { required: "Please enter the cash amount", min: "Cash amount cannot be negative" },
+                            pickup_hotel_id: { required: "Please select a pickup hotel" },
+                            dropoff_hotel_id: { required: "Please select a dropoff hotel" },
+                            airlineName: { required: "Please select an airline" },
+                            flight_details: { required: "Please enter flight details" },
+                            flight_number: { required: "Please enter flight number" },
+                            arrival_departure_date: { required: "Please select arrival/departure date" },
+                            arrival_departure_time: { required: "Please select arrival/departure time" }
+                        },
+                        errorPlacement: function(error, element) {
+                            error.appendTo(element.closest('.form-group').find('.error_div'));
+                        },
+                        highlight: function(element) {
+                            $(element).addClass('is-invalid');
+                        },
+                        unhighlight: function(element) {
+                            $(element).removeClass('is-invalid');
+                        },
+                        submitHandler: function(form) {
+                            let isValid = true;
+                            $('.trip-section').each(function() {
+                                let tripId = $(this).attr('id').split('_')[1];
+                                let $pickupLocation = $(`#pickupLocation_${tripId}`);
+                                let $dropoffLocation = $(`#dropoffLocation_${tripId}`);
+                                let $pickupDate = $(`#pickupDate_${tripId}`);
+                                let $pickupTime = $(`#pickupTime_${tripId}`);
+                                let $carType = $(`#carType_${tripId}_1`);
+                                let $noOfAdults = $(`#noOfAdults_${tripId}`);
+                                let $paymentType = $(`#paymentType_${tripId}`);
+                                let $cashAmount = $(`#cashAmount_${tripId}`);
+                                let $pickupHotel = $(`#pickupHotel_${tripId}`);
+                                let $dropoffHotel = $(`#dropoffHotel_${tripId}`);
+                                let $airlineName = $(`#airlineName_${tripId}`);
+                                let $flightDetails = $(`#flightDetails_${tripId}`);
+                                let $flightNumber = $(`#flightNumber_${tripId}`);
+                                let $arrivalDate = $(`#arrivalDepartureDate_${tripId}`);
+                                let $arrivalTime = $(`#arrivalDepartureTime_${tripId}`);
+
+                                if (!$pickupLocation.val()) {
+                                    $(`#error_pickupLocation_${tripId}`).text('Please select a pickup location');
+                                    isValid = false;
+                                }
+                                if (!$dropoffLocation.val()) {
+                                    $(`#error_dropoffLocation_${tripId}`).text('Please select a dropoff location');
+                                    isValid = false;
+                                }
+                                if (!$pickupDate.val()) {
+                                    $(`#error_pickupDate_${tripId}`).text('Please select a pickup date');
+                                    isValid = false;
+                                }
+                                if (!$pickupTime.val()) {
+                                    $(`#error_pickupTime_${tripId}`).text('Please select a pickup time');
+                                    isValid = false;
+                                }
+                                if (!$carType.val()) {
+                                    $(`#error_carType_${tripId}_1`).text('Please select a vehicle');
+                                    isValid = false;
+                                }
+                                if (!$noOfAdults.val() || parseInt($noOfAdults.val()) < 1) {
+                                    $(`#error_noOfAdults_${tripId}`).text('At least one adult is required');
+                                    isValid = false;
+                                }
+                                if ($paymentType.val() === 'cash' && (!$cashAmount.val() || parseFloat($cashAmount.val()) < 0)) {
+                                    $(`#error_cashAmount_${tripId}`).text('Please enter a valid cash amount');
+                                    isValid = false;
+                                }
+                                if ($pickupHotel.prop('required') && !$pickupHotel.val()) {
+                                    $(`#error_pickupHotel_${tripId}`).text('Please select a pickup hotel');
+                                    isValid = false;
+                                }
+                                if ($dropoffHotel.prop('required') && !$dropoffHotel.val()) {
+                                    $(`#error_dropoffHotel_${tripId}`).text('Please select a dropoff hotel');
+                                    isValid = false;
+                                }
+                                if ($airlineName.prop('required') && !$airlineName.val()) {
+                                    $(`#error_airlineName_${tripId}`).text('Please select an airline');
+                                    isValid = false;
+                                }
+                                if ($flightDetails.prop('required') && !$flightDetails.val()) {
+                                    $(`#error_flightDetails_${tripId}`).text('Please enter flight details');
+                                    isValid = false;
+                                }
+                                if ($flightNumber.prop('required') && !$flightNumber.val()) {
+                                    $(`#error_flightNumber_${tripId}`).text('Please enter flight number');
+                                    isValid = false;
+                                }
+                                if ($arrivalDate.prop('required') && !$arrivalDate.val()) {
+                                    $(`#error_arrivalDepartureDate_${tripId}`).text('Please select arrival/departure date');
+                                    isValid = false;
+                                }
+                                if ($arrivalTime.prop('required') && !$arrivalTime.val()) {
+                                    $(`#error_arrivalDepartureTime_${tripId}`).text('Please select arrival/departure time');
+                                    isValid = false;
+                                }
+                            });
+
+                            if (isValid) {
+                                $('.loader1').show();
+                                form.submit();
+                            } else {
+                                toastr.error('Please fill all required fields in all trips.');
+                            }
+                        }
+                    });
+
+                    toastr.options = {
+                        closeButton: true,
+                        progressBar: true,
+                        positionClass: 'toast-top-right',
+                        timeOut: 5000
+                    };
+                });
+            </script>
+        </body>
+    </html>
